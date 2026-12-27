@@ -94,23 +94,26 @@ test_override_marker_is_isolated() {
     assert_eq "default location still untouched" no "$(no_default_dir)"
 }
 
-# A repo directly under /tmp is the shallowest override. The marker used to
-# land at /, which is unwritable, and record_repo's error named a blank
-# directory. It now goes beside the repo in /tmp.
+# Exercise creation and loss under configured temporary storage. The marker
+# is two levels above a deep repo, or beside a repo directly under /tmp.
 test_shallow_override_marker() {
     new_env
-    local shallow shallow_root marker
-    shallow=$(mktemp -d /tmp/toolsmith-shallow.XXXXXX) ||
-        { t_fail "could not make a scratch dir under /tmp"; return; }
+    local shallow shallow_root marker marker_dir
+    shallow=$(mktemp -d "${TMPDIR:-/tmp}/toolsmith-shallow.XXXXXX") ||
+        { t_fail "could not make a scratch dir under TMPDIR"; return; }
     shallow=$(t_canonical "$shallow")
     shallow_root=${shallow%/*}
+    marker_dir=${shallow_root%/*}
+    if [ -z "$marker_dir" ] || [ "$marker_dir" = / ]; then
+        marker_dir=$shallow_root
+    fi
     rmdir "$shallow"
     T_EXTRA_ENV=("TOOLSMITH_TEST_REPO=$shallow")
     tr_run path
-    assert_rc "path with a repo directly under /tmp exits 0" 0
+    assert_rc "path with a repo directly under TMPDIR exits 0" 0
     assert_eq "repo= is the shallow override" "$shallow" "$(kv repo)"
-    marker=$(grep -l -F "repo=$shallow" "$shallow_root"/.toolsmith-repo-*.initialised 2>/dev/null | head -n 1)
-    assert_eq "marker is beside the repo, not at /" "$shallow_root" "${marker%/*}"
+    marker=$(grep -l -F "repo=$shallow" "$marker_dir"/.toolsmith-repo-*.initialised 2>/dev/null | head -n 1)
+    assert_eq "marker follows configured path depth" "$marker_dir" "${marker%/*}"
     assert_contains "first run created the repo there" "note=created tools repo at $shallow" "$OUT"
     assert_eq "the error message never names a blank directory" "" \
         "$(printf '%s\n' "$ERR" | grep -F 'Check that  is')"
@@ -121,6 +124,19 @@ test_shallow_override_marker() {
     assert_contains "stderr names the marker" "delete $marker" "$ERR"
     rm -rf "$shallow"
     [ -z "$marker" ] || rm -f "$marker"
+}
+
+# Preserve the /tmp depth regression without creating anything there.
+test_shallow_marker_path_read_only() {
+    new_env
+    local marker
+    marker=$(
+        eval "$(sed -n '/^repo_marker() {/,/^}/p' "$TR_BIN")"
+        canonical_path() { printf '%s\n' "$1"; }
+        TOOLS_REPO_DEFAULT=/tmp/toolsmith-marker-fixture
+        repo_marker
+    )
+    assert_eq "shallow marker is beside repo, not at root" /tmp "${marker%/*}"
 }
 
 test_help_says_test_only() {
