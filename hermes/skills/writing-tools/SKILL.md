@@ -27,7 +27,7 @@ Read the returned JSON. It contains the exact native `delegate_task` payload:
 {"tasks": [{"goal": "...", "context": "complete worker instructions and brief"}]}
 ```
 
-Call the real `delegate_task` tool with that payload; do not execute the JSON as shell. It contains the canonical worker body and both full references, adapted for Hermes. Do not shorten the handoff or pass only file names. Use the permissions already approved for this task; a request for a new grant or scope expansion goes to the user. Never use an approval-bypass switch.
+Call the real `delegate_task` tool with that payload; do not execute the JSON as shell. It contains the canonical worker body and both full references, adapted for Hermes. Do not shorten the handoff or pass only file names. Preserve its JSON project metadata, brief-length metadata, and literal brief. Before native approvals/dispatch, the plugin reconstructs canonical instructions/references from these inputs to prevent model-copy drift; malformed identified Toolsmith metadata is refused. This normalizer is not authentication or a sandbox and does not authorize any extra tool, scope, or action. Use the permissions already approved for this task; a request for a new grant or scope expansion goes to the user. Never use an approval-bypass switch.
 
 A dispatch may return immediately with a background handle. Finish independent work, then end your turn with a short status and consume the completion when delivered. Do not poll its files, assume dispatch means success, execute a guessed path, or substitute a second writer. If dispatch is unavailable or denied, report the blocker; do not silently grant yourself additional permissions.
 

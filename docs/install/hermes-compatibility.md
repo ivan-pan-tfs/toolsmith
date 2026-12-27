@@ -18,6 +18,7 @@ After installation, read back `hermes plugins show toolsmith`, and start a new c
 - Result checking: `python3 bin/toolsmith-hermes check-reply --project ABS --reply-file FILE` checks the final worker block against real installed paths/catalogs. It does not execute the tool or prove its safety.
 - Bootstrap and catalog discovery do not initialize a repository. The first actual authoring request can initialize the upstream default shared tools repo.
 - Native background delegation returns later; dispatch acknowledgement is not a completed tool build.
+- Tool-request middleware reconstructs canonical Toolsmith instructions/references from the explicit JSON project path and length-delimited brief before native guardrails/approvals run. It addresses observed model-copy drift, preserves native options/unrelated tasks, and refuses malformed identified Toolsmith contexts. It neither authenticates the parent nor adds permissions.
 
 ## Storage and safety
 
@@ -29,8 +30,11 @@ All existing approvals, security instructions, and explicit user directions rema
 
 Run Hermes tests with the interpreter associated with the installed Hermes so imports resolve:
 
+Create an explicit private scratch directory first; `TMPDIR` is a prerequisite for the adapter/temp-fixture tests (it is not assumed to exist in a fresh shell):
+
 ```
-python -m unittest discover -s tests/hermes -v
+mkdir -p "$HOME/.cache/toolsmith-test-scratch"
+TMPDIR="$HOME/.cache/toolsmith-test-scratch" python -m unittest discover -s tests/hermes -v
 ```
 
 The adapter suite drives actual Hermes PluginManager discovery in temporary homes; its Superpowers co-load test uses `TOOLSMITH_SUPERPOWERS_ROOT` when supplied and otherwise checks the conventional installation path. Missing optional Superpowers is explicitly skipped. All temporary directories respect TMPDIR.

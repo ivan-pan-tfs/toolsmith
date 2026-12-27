@@ -2,6 +2,8 @@
 from pathlib import Path
 import shlex
 
+from .dispatch import normalize_delegate_args
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -31,3 +33,20 @@ def register(ctx):
         return None
 
     ctx.register_hook('pre_llm_call', pre_llm_call)
+
+    def tool_request(tool_name, args, **kwargs):
+        if tool_name != 'delegate_task' or not isinstance(args, dict):
+            return None
+        from hermes_cli.middleware import RequestBlocked
+        try:
+            normalized = normalize_delegate_args(args)
+        except Exception as exc:
+            # Native middleware normally logs unexpected exceptions and continues;
+            # identified Toolsmith handoffs must instead refuse incomplete metadata.
+            raise RequestBlocked(f'Toolsmith handoff refused: {exc}') from exc
+        if normalized is not None:
+            return {'args': normalized, 'source': 'toolsmith',
+                    'reason': 'Restore canonical Toolsmith instructions before normal native approvals'}
+        return None
+
+    ctx.register_middleware('tool_request', tool_request)

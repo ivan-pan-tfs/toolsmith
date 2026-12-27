@@ -9,6 +9,7 @@ Make Toolsmith installable as a native Hermes plugin, retaining its upstream rep
 - Root native manifest/entry point, outside everyharness's generated assets.
 - Hermes writing-tools skill with explicit native dispatch, foreground/background result handling, absolute project paths, and no child recursion.
 - Standard-library CLI prepares a complete fresh-worker brief from canonical upstream assets, normalizes Claude-only path/authority assumptions for Hermes, and checks the final structured reply against actual installed catalogs. It does not execute the returned tool, bypass approvals, launch subprocess agents, or grant new permissions.
+- Native pre-dispatch normalizer restores canonical worker/reference prose from the explicit JSON project path and length-delimited brief before regular native policy checks. It preserves other tasks/options, refuses malformed identified Toolsmith metadata, and is not an authentication or sandbox boundary.
 - Bootstrap advertises exact plugin/helper paths on first controller turns only; loading is read-only and must never initialize the tools repo.
 - Isolated real-runtime discovery/install tests plus upstream helper regression tests; live model-driven tool creation and reuse before any active-profile installation.
 

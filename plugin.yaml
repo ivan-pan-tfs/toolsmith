@@ -3,3 +3,5 @@ version: 0.1.1-hermes.1
 description: Reusable tool authoring and catalog workflow for Hermes
 provides_hooks:
   - pre_llm_call
+provides_middleware:
+  - tool_request

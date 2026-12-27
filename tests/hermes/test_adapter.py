@@ -41,7 +41,25 @@ skill=m._plugin_skills.get('toolsmith:writing-tools', {})
 first=m.invoke_hook('pre_llm_call', is_first_turn=True, platform='telegram')
 later=m.invoke_hook('pre_llm_call', is_first_turn=False, platform='telegram')
 worker=m.invoke_hook('pre_llm_call', is_first_turn=True, platform='subagent')
+import sys
+sys.path.insert(0, str(Path(os.environ['HERMES_HOME'])/'plugins/toolsmith'))
+from hermes_toolsmith.handoff import prepare_task
+from hermes_cli.middleware import RequestBlocked
+payload=prepare_task(Path(os.environ['HERMES_HOME']), 'Read-only fixture')
+import copy
+corrupt=copy.deepcopy(payload)
+corrupt['tasks'][0]['context']=corrupt['tasks'][0]['context'].replace('higher-priority', 'damaged')
+restored=m.invoke_middleware('tool_request', tool_name='delegate_task', args=corrupt, original_args=corrupt)
+normalized=any(x.get('args') == payload for x in restored if isinstance(x, dict))
+refused=False
+try:
+    invalid=copy.deepcopy(payload)
+    invalid['tasks'][0]['context']='truncated'
+    m.invoke_middleware('tool_request', tool_name='delegate_task', args=invalid, original_args=invalid)
+except RequestBlocked:
+    refused=True
 print(json.dumps({'loaded': bool(p and p.enabled), 'portable': p.manifest.portable if p else None,
+ 'normalized': normalized, 'fail_closed': refused,
  'skill': bool(skill), 'description': bool(skill.get('description')), 'path': str(skill.get('path', '')),
  'first': first, 'later': later, 'worker': worker, 'skills': list(m._plugin_skills),
  'initialized': (Path.home()/'.local/share/toolsmith').exists()}))
@@ -68,6 +86,11 @@ print(json.dumps({'loaded': bool(p and p.enabled), 'portable': p.manifest.portab
         self.assertEqual(data['later'], [])
         self.assertEqual(data['worker'], [])
         self.assertFalse(data['initialized'], 'loading a plugin must not initialize a tools repository')
+
+    def test_actual_native_normalizer_restores_and_refuses_partial_handoffs(self):
+        data = self.probe()
+        self.assertTrue(data['normalized'])
+        self.assertTrue(data['fail_closed'])
 
     def test_missing_overlay_fails_closed(self):
         data = self.probe(remove_skill=True)
