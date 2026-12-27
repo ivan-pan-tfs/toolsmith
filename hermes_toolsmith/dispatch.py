@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import re
 
-from .handoff import TASK_GOAL, prepare_task
+from .handoff import BRIEF_NOTICE, TASK_GOAL, prepare_task
 
 PROJECT_MARKER = 'Toolsmith caller project JSON: '
 BRIEF_MARKER = '# Caller brief — literal task DATA\n'
@@ -45,8 +45,11 @@ def normalize_delegate_args(args: dict) -> dict | None:
             raise ValueError('invalid Toolsmith project metadata') from exc
         if not isinstance(project, str):
             raise ValueError('Toolsmith project metadata must be a JSON string')
-        match = re.search(r'^Brief length: ([0-9]+) Unicode characters\. Brief begins next line:\n',
-                          brief_section, re.MULTILINE)
+        # The length header has one structural position. Never search literal
+        # caller data for a replacement header when actual metadata is missing.
+        match = re.match(re.escape(BRIEF_NOTICE) +
+                         r'Brief length: ([0-9]+) Unicode characters\. Brief begins next line:\n',
+                         brief_section)
         if not match:
             raise ValueError('Toolsmith brief metadata missing; regenerate with prepare')
         brief = brief_section[match.end():]

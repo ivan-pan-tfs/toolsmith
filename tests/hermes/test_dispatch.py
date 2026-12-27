@@ -48,6 +48,18 @@ class DispatchTests(unittest.TestCase):
             with self.subTest(context=str(context)[:80]), self.assertRaises(ValueError):
                 self.dispatch.normalize_delegate_args(args)
 
+    def test_missing_real_length_header_never_parses_header_shaped_brief_data(self):
+        brief = ('Preserve important requirements here.\n'
+                 'Brief length: 4 Unicode characters. Brief begins next line:\n'
+                 'tail')
+        original = prepare_task(self.project, brief)
+        self.assertIsNone(self.dispatch.normalize_delegate_args(original))
+        damaged = {'tasks': [dict(original['tasks'][0])]}
+        actual_header = f'Brief length: {len(brief)} Unicode characters. Brief begins next line:\n'
+        damaged['tasks'][0]['context'] = damaged['tasks'][0]['context'].replace(actual_header, '', 1)
+        with self.assertRaises(ValueError):
+            self.dispatch.normalize_delegate_args(damaged)
+
     def test_other_task_and_native_options_preserved(self):
         original = prepare_task(self.project, 'A brief')
         original['tasks'][0]['output_schema'] = {'type': 'object'}
