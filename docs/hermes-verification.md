@@ -8,7 +8,7 @@ Installed Hermes source: `5436459f7695e7f2541a11167c3b6dda72d80c4c`.
 
 ## Deterministic checks
 
-- `python -m unittest discover -s tests/hermes -v`: 23 tests passed after integrating pre-dispatch normalization (18 passed before that live-discovered fix).
+- `python -m unittest discover -s tests/hermes -v`: 24 tests passed after the review framing regression fix (18 passed before normalization; 23 before the final framing regression).
 - `bash tests/run` in isolated HOME/TMPDIR/Git configuration with system-only PATH: all 10 shell test files passed. Optional Claude plugin validation was skipped because Claude was absent from the restricted PATH.
 - Actual Hermes PluginManager discovery selects root native mode and registers a nonempty `toolsmith:writing-tools` description.
 - First controller-turn bootstrap works; later turns and subagent first turns do not get the Toolsmith controller bootstrap.
@@ -36,7 +36,7 @@ Structured result: `.superpowers/sdd/2026-12-26-hermes-compatibility/live-trial.
 
 A normal pinned local-Git install was attempted only in a scratch HERMES_HOME. The installer refused with **CAUTION / 63 findings**. Its exit status was 1. No force flag or scanner setting was changed. This establishes that explicit operator approval/review is still necessary before installation, not that the installer passed.
 
-Log: `/home/ipan/.hermes/cache/scratch/toolsmith-install.jdDbl3/install.log`.
+Log: `/home/ipan/.hermes/cache/scratch/toolsmith-install.jdDbl3/install.log`. A second pinned install at `a1fb08893c8b153b8b954f4c415c83cb729b129c` was also refused with the same CAUTION / 63 findings; log `/home/ipan/.hermes/cache/scratch/toolsmith-final-install.wunMRA/install.log`. The operator prompt asking permission for a local scan override timed out unanswered; that is not consent. Active installation remains paused.
 
 The active default Hermes profile, existing user plugins/configuration, and real tools repository have not been changed by Toolsmith verification. No claim is made that Toolsmith is installed/active there.
 
@@ -48,11 +48,11 @@ The fix is a native tool_request normalizer that reconstructs canonical worker/r
 
 **The corrected native-controller trial passed:** exactly one real native delegation; existing installed tool reused; completed child reply validated by the controller and again by the fixture harness; source/help inspected; independent invocation produced `7` and newline; input bytes unchanged. The official tool-start callback recorded effective post-normalization dispatch arguments. They differed from the model-copied arguments (`model_context_repaired: true`), and contained both complete canonical reference files byte-for-byte. Thus the test proves the fix actually ran, not merely that a later model copied the payload correctly.
 
-An earlier standalone API attempt detached its child because it lacked the documented one-shot session marker; the corrected finite-consumer trial joined the native child normally. The native trial also observed the unchanged approval policy block inline Python verification; the worker used permitted direct CLI/sha256sum commands instead, with no policy override.
+An earlier standalone API attempt detached its child because it lacked the documented one-shot session marker; the corrected finite-consumer trial joined the native child normally. The native trial also observed the unchanged approval policy block inline Python verification; one later trial correctly returned `tool: none` rather than claim verification. That denial result is retained at `controller-denied-result.json` under the fixture root. A separate narrower acceptance request prohibited inline Python/node evaluation and shell heredocs and required only already-authorized direct CLI and sha256sum checks; it passed on the final parser-fix code without any approval-policy change or execution of the denied inline command.
 
 ## Remaining gates/limitations
 
-- The initial whole-branch independent review found no blocking defects. Its P3 TMPDIR-prerequisite documentation issue was corrected. Focused review of the live-discovered normalization delta is pending at this record revision.
+- Initial whole-branch independent review found no blocking defects; its P3 TMPDIR documentation issue was corrected. Focused review of the new normalizer found a P2 framing bug: a missing real brief header could be replaced by header-shaped caller data. The reproducing regression failed first; metadata parsing was anchored to the shared structural preamble, then all 24 Hermes tests and all 10 upstream shell files passed. The final real native-controller acceptance also passed on that parser-fix code. No known blocking review finding remains.
 - Model-mediated dispatch reference integrity is now repaired and verified as described above. Fault-injected cancellation/restart recovery, systematic approval-denial coverage, and enforced filesystem isolation were not exercised.
 - Upstream's first-initialization race, same-bin dirty/ignored-file adoption, and crash-recovery limits remain documented, unchanged helper behavior.
 - Upstream manifests declare MIT but the inspected release lacks standalone license text. No separately packaged public release or modified-branch push has been made.
